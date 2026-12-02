@@ -23,6 +23,7 @@ import { EmptyState } from '../../shared/components/empty-state/empty-state';
 import { FormPeriodo } from '../../shared/components/form-periodo/form-periodo';
 import { MoneyPipe } from '../../shared/pipes/money.pipe';
 import { valorAhorroActual } from '../../shared/utils/ahorro';
+import { PALETA_GRAFICOS } from '../../shared/utils/color';
 import { todayDateOnly } from '../../shared/utils/date';
 import { IngresoDialog } from '../ingresos/ingreso-dialog';
 import { RegistroDialog } from '../gastos/registro-dialog';
@@ -116,7 +117,7 @@ export class Dashboard implements OnInit {
   readonly donutOption = computed<EChartsCoreOption>(() => ({
     tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
     legend: { bottom: 0, left: 'center', type: 'scroll', textStyle: { color: '#a5ddc4' } },
-    color: ['#34d399', '#2dd4bf', '#6ee7b7', '#5eead4', '#4ade80', '#a7f3d0', '#22d3ee', '#86efac'],
+    color: PALETA_GRAFICOS,
     series: [
       {
         name: 'Gastos por categoría',
@@ -205,8 +206,11 @@ export class Dashboard implements OnInit {
       {
         name: 'Gastos por cuenta',
         type: 'bar',
-        data: this.gastosPorCuenta().map((d) => d.value),
-        itemStyle: { color: '#34d399', borderRadius: [0, 6, 6, 0] },
+        // Un color por barra para que las cuentas se distingan entre sí.
+        data: this.gastosPorCuenta().map((d, i) => ({
+          value: d.value,
+          itemStyle: { color: PALETA_GRAFICOS[i % PALETA_GRAFICOS.length], borderRadius: [0, 6, 6, 0] },
+        })),
       },
     ],
   }));
