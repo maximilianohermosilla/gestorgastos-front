@@ -78,6 +78,17 @@ export class Reportes implements OnInit {
   readonly ingresosCategoriaData = computed(() =>
     this.groupByCategoria(this.ingresos(), (i) => i.categoriaIngresoNombre ?? 'Otros', (i) => i.categoriaIngreso?.color),
   );
+  /** Cuentas con ahorros registrados en el periodo. */
+  readonly ahorrosPorCuenta = computed<DatoGrafico[]>(() => {
+    const map = new Map<string, number>();
+    for (const a of this.ahorros()) {
+      const nombre = a.cuentaNombre ?? 'Sin cuenta';
+      map.set(nombre, (map.get(nombre) ?? 0) + a.valor);
+    }
+    return [...map.entries()]
+      .map(([name, value]) => ({ name, value: Number(value.toFixed(2)) }))
+      .sort((a, b) => b.value - a.value);
+  });
 
   readonly gastosCategoriaOption = computed(() => this.donutOption(this.gastosCategoriaData(), 'Gastos por categoría'));
   readonly ingresosCategoriaOption = computed(() => this.donutOption(this.ingresosCategoriaData(), 'Ingresos por categoría'));
@@ -117,20 +128,25 @@ export class Reportes implements OnInit {
     this.evolucionPorGrupo(this.registros(), (r) => r.cuenta?.nombre ?? 'Sin cuenta'),
   );
 
+  /** Evolución de los ahorros agrupada por cuenta (una serie por cuenta). */
+  readonly evolucionAhorroCuentaOption = computed<EChartsCoreOption>(() =>
+    this.evolucionPorGrupo(this.ahorros(), (a) => a.cuentaNombre ?? 'Sin cuenta'),
+  );
+
   /**
-   * Evolución mensual de los gastos agrupada por una dimensión (categoría o
-   * cuenta): una serie por grupo, con los meses del periodo elegido.
+   * Evolución mensual agrupada por una dimensión (categoría o cuenta): una
+   * serie por grupo, con los meses del periodo elegido.
    * Se muestran todos los grupos (la leyenda tiene scroll).
    */
-  private evolucionPorGrupo(
-    registros: Registro[],
-    nombreDe: (r: Registro) => string,
-    colorDe?: (r: Registro) => string | undefined,
+  private evolucionPorGrupo<T extends { fecha: string; valor: number }>(
+    items: T[],
+    nombreDe: (r: T) => string,
+    colorDe?: (r: T) => string | undefined,
   ): EChartsCoreOption {
     const indices = this.indicesEvolucion();
     const totales = new Map<string, number>();
     const colorGrupo = new Map<string, string | undefined>();
-    for (const r of registros) {
+    for (const r of items) {
       const nombre = nombreDe(r);
       totales.set(nombre, (totales.get(nombre) ?? 0) + r.valor);
       if (colorDe && !colorGrupo.has(nombre)) {
@@ -143,7 +159,7 @@ export class Reportes implements OnInit {
 
     const valoresDe = (nombre: string): number[] => {
       const data = new Array<number>(indices.length).fill(0);
-      for (const r of registros) {
+      for (const r of items) {
         if (nombreDe(r) !== nombre) {
           continue;
         }

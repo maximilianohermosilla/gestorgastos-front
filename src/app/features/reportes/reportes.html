@@ -109,6 +109,19 @@
         </mat-card-content>
       </mat-card>
 
+      <mat-card class="lg:col-span-2">
+        <mat-card-header>
+          <mat-card-title>Evolución de ahorros por cuenta</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          @if (ahorrosPorCuenta().length) {
+            <div echarts [options]="evolucionAhorroCuentaOption()" class="h-[320px] w-full"></div>
+          } @else {
+            <app-empty-state icon="savings" message="Sin ahorros en este {{ nombrePeriodo() }}" />
+          }
+        </mat-card-content>
+      </mat-card>
+
       <mat-card>
         <mat-card-header>
           <mat-card-title>Gastos por categoría</mat-card-title>
