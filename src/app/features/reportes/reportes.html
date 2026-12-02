@@ -83,6 +83,32 @@
         </mat-card-content>
       </mat-card>
 
+      <mat-card class="lg:col-span-2">
+        <mat-card-header>
+          <mat-card-title>Evolución por categoría</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          @if (gastosCategoriaData().length) {
+            <div echarts [options]="evolucionCategoriaOption()" class="h-[320px] w-full"></div>
+          } @else {
+            <app-empty-state icon="timeline" message="Sin gastos en este {{ nombrePeriodo() }}" />
+          }
+        </mat-card-content>
+      </mat-card>
+
+      <mat-card class="lg:col-span-2">
+        <mat-card-header>
+          <mat-card-title>Evolución por cuenta</mat-card-title>
+        </mat-card-header>
+        <mat-card-content>
+          @if (gastosCuentaData().length) {
+            <div echarts [options]="evolucionCuentaOption()" class="h-[320px] w-full"></div>
+          } @else {
+            <app-empty-state icon="account_balance" message="Sin gastos en este {{ nombrePeriodo() }}" />
+          }
+        </mat-card-content>
+      </mat-card>
+
       <mat-card>
         <mat-card-header>
           <mat-card-title>Gastos por categoría</mat-card-title>

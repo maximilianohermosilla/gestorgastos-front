@@ -27,6 +27,12 @@ import { RegistroDialog } from '../gastos/registro-dialog';
 
 const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 
+/** Paleta de las series de los gráficos. */
+const PALETA = ['#34d399', '#2dd4bf', '#6ee7b7', '#5eead4', '#4ade80', '#a7f3d0', '#22d3ee', '#86efac'];
+
+/** Máximo de series (categorías o cuentas) mostradas en los gráficos de evolución. */
+const MAX_SERIES_EVOLUCION = 8;
+
 interface DatoGrafico {
   name: string;
   value: number;
@@ -100,6 +106,103 @@ export class Reportes implements OnInit {
       return m >= 0 && m < 12 ? [m] : [0];
     }
     return Array.from({ length: 12 }, (_, i) => i);
+  }
+
+  /** Evolución de los gastos agrupada por categoría (una serie por categoría). */
+  readonly evolucionCategoriaOption = computed<EChartsCoreOption>(() =>
+    this.evolucionPorGrupo(
+      this.registros(),
+      (r) => r.categoriaGastoNombre ?? 'Otros',
+      (r) => r.categoriaGasto?.color,
+    ),
+  );
+
+  /** Evolución de los gastos agrupada por cuenta (una serie por cuenta). */
+  readonly evolucionCuentaOption = computed<EChartsCoreOption>(() =>
+    this.evolucionPorGrupo(this.registros(), (r) => r.cuenta?.nombre ?? 'Sin cuenta'),
+  );
+
+  /**
+   * Evolución mensual de los gastos agrupada por una dimensión (categoría o
+   * cuenta): una serie por grupo, con los meses del periodo elegido.
+   * Los grupos más chicos se agrupan en la serie "Otros".
+   */
+  private evolucionPorGrupo(
+    registros: Registro[],
+    nombreDe: (r: Registro) => string,
+    colorDe?: (r: Registro) => string | undefined,
+  ): EChartsCoreOption {
+    const indices = this.indicesEvolucion();
+    const totales = new Map<string, number>();
+    const colorGrupo = new Map<string, string | undefined>();
+    for (const r of registros) {
+      const nombre = nombreDe(r);
+      totales.set(nombre, (totales.get(nombre) ?? 0) + r.valor);
+      if (colorDe && !colorGrupo.has(nombre)) {
+        colorGrupo.set(nombre, colorDe(r));
+      }
+    }
+
+    const orden = [...totales.entries()].sort((a, b) => b[1] - a[1]);
+    const grupos = orden.slice(0, MAX_SERIES_EVOLUCION).map(([nombre]) => nombre);
+    const resto = orden.slice(MAX_SERIES_EVOLUCION).map(([nombre]) => nombre);
+
+    const valoresDe = (nombre: string): number[] => {
+      const data = new Array<number>(indices.length).fill(0);
+      for (const r of registros) {
+        if (nombreDe(r) !== nombre) {
+          continue;
+        }
+        const i = indices.indexOf(this.mesDe(r.fecha));
+        if (i >= 0) {
+          data[i] += r.valor;
+        }
+      }
+      return data.map((v) => Number(v.toFixed(2)));
+    };
+
+    const series = grupos.map((nombre, i) => ({
+      name: nombre,
+      type: 'line',
+      smooth: true,
+      data: valoresDe(nombre),
+      itemStyle: { color: colorGrupo.get(nombre) ?? PALETA[i % PALETA.length] },
+      areaStyle: { opacity: 0.08 },
+    }));
+
+    if (resto.length) {
+      const data = new Array<number>(indices.length).fill(0);
+      for (const nombre of resto) {
+        valoresDe(nombre).forEach((v, i) => (data[i] += v));
+      }
+      series.push({
+        name: 'Otros',
+        type: 'line',
+        smooth: true,
+        data: data.map((v) => Number(v.toFixed(2))),
+        itemStyle: { color: '#94a3b8' },
+        areaStyle: { opacity: 0.06 },
+      });
+    }
+
+    return {
+      tooltip: { trigger: 'axis' },
+      legend: { type: 'scroll', bottom: 0, textStyle: { color: '#a5ddc4' } },
+      grid: { left: '3%', right: '4%', bottom: '14%', top: '6%', containLabel: true },
+      xAxis: {
+        type: 'category',
+        data: indices.map((i) => MESES[i]),
+        boundaryGap: false,
+        axisLabel: { color: '#a5ddc4' },
+        axisLine: { lineStyle: { color: 'rgba(255,255,255,0.12)' } },
+      },
+      yAxis: {
+        type: 'value',
+        axisLabel: { color: '#a5ddc4' },
+        splitLine: { lineStyle: { color: 'rgba(255,255,255,0.06)' } },
+      },
+      series,
+    } as EChartsCoreOption;
   }
 
   readonly evolucionOption = computed<EChartsCoreOption>(() => {
