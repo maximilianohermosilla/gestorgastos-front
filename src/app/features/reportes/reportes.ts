@@ -28,9 +28,6 @@ import { RegistroDialog } from '../gastos/registro-dialog';
 
 const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
 
-/** Máximo de series (categorías o cuentas) mostradas en los gráficos de evolución. */
-const MAX_SERIES_EVOLUCION = 8;
-
 interface DatoGrafico {
   name: string;
   value: number;
@@ -123,7 +120,7 @@ export class Reportes implements OnInit {
   /**
    * Evolución mensual de los gastos agrupada por una dimensión (categoría o
    * cuenta): una serie por grupo, con los meses del periodo elegido.
-   * Los grupos más chicos se agrupan en la serie "Otros".
+   * Se muestran todos los grupos (la leyenda tiene scroll).
    */
   private evolucionPorGrupo(
     registros: Registro[],
@@ -141,9 +138,8 @@ export class Reportes implements OnInit {
       }
     }
 
-    const orden = [...totales.entries()].sort((a, b) => b[1] - a[1]);
-    const grupos = orden.slice(0, MAX_SERIES_EVOLUCION).map(([nombre]) => nombre);
-    const resto = orden.slice(MAX_SERIES_EVOLUCION).map(([nombre]) => nombre);
+    // Todos los grupos, del que más gastó al que menos.
+    const grupos = [...totales.entries()].sort((a, b) => b[1] - a[1]).map(([nombre]) => nombre);
 
     const valoresDe = (nombre: string): number[] => {
       const data = new Array<number>(indices.length).fill(0);
@@ -167,21 +163,6 @@ export class Reportes implements OnInit {
       itemStyle: { color: colorGrupo.get(nombre) ?? PALETA_GRAFICOS[i % PALETA_GRAFICOS.length] },
       areaStyle: { opacity: 0.08 },
     }));
-
-    if (resto.length) {
-      const data = new Array<number>(indices.length).fill(0);
-      for (const nombre of resto) {
-        valoresDe(nombre).forEach((v, i) => (data[i] += v));
-      }
-      series.push({
-        name: 'Otros',
-        type: 'line',
-        smooth: true,
-        data: data.map((v) => Number(v.toFixed(2))),
-        itemStyle: { color: '#94a3b8' },
-        areaStyle: { opacity: 0.06 },
-      });
-    }
 
     return {
       tooltip: { trigger: 'axis' },
